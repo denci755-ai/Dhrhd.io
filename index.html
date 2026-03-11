@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            margin: 0; padding: 0; height: 100vh;
+            background-image: url('https://i.ibb.co/gb41rPvm/file-0000000057a07208aa34e51ba9bd704c.png');
+            background-size: cover; background-position: center;
+            background-repeat: no-repeat; overflow: hidden; 
+            font-family: sans-serif; user-select: none;
+        }
+
+        /* --- ЭКРАН ВВОДА --- */
+        #nickScreen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-image: url('https://i.ibb.co/rKK6jW7j/IMG-20260210-184009-817.jpg');
+            background-size: cover; background-position: center;
+            display: none; flex-direction: column; justify-content: center; align-items: center; z-index: 200;
+        }
+        #nickScreen input { 
+            width: 75%; padding: clamp(10px,3vw,15px); font-size: clamp(18px,5vw,24px); 
+            border-radius: 12px; border: 3px solid #f3ae10; text-align: center; outline: none;
+            margin-bottom: 12px;
+        }
+        .input-error { border-color: red !important; background-color: #ffe6e6; }
+        #errorMsg { color: red; font-weight: bold; margin-bottom: 10px; display: none; text-shadow: 1px 1px 0 #000; font-size: clamp(14px,4vw,18px); }
+        #nickScreen button { 
+            padding: clamp(12px,3vw,15px) clamp(30px,10vw,50px); 
+            font-size: clamp(18px,5vw,22px); 
+            background-color: #f3ae10; color: white; border: none; border-radius: 12px; font-weight: bold; 
+        }
+
+        /* --- ГЛАВНЫЙ ЭКРАН --- */
+        #nickDisplay {
+            position: absolute; display: none; z-index: 15;
+            left: 50%; top: 10vh;
+            transform: translateX(-50%);
+            color: white; 
+            font-size: clamp(20px, 6vmin, 40px); 
+            font-weight: bold; text-shadow: 2px 2px 4px #000; text-align: center; width: 100%;
+        }
+
+        #rankDisplay {
+            position: absolute; display: none; z-index: 20;
+            top: calc(3vmin + 15px); 
+            left: calc(3vmin + 20px);
+            color: #ffeb3b; 
+            font-size: clamp(14px, 4.5vmin, 24px);
+            font-weight: bold; text-shadow: 2px 2px 4px #000;
+            white-space: nowrap;
+        }
+
+        #gameTimer {
+            position: absolute; display: none; z-index: 30;
+            top: 3vmin; left: 50%; transform: translateX(-50%);
+            color: #fff; font-size: clamp(22px, 6vmin, 36px); font-weight: bold; 
+            background: rgba(0,0,0,0.5); padding: clamp(6px,2vw,10px) clamp(14px,4vw,20px); border-radius: 10px;
+            white-space: nowrap;
+        }
+
+        /* КНОПКА "БОЙЦЫ" */
+        #btnBrawlers {
+            position: fixed; 
+            bottom: 22vh; left: 4vw;
+            width: clamp(70px, 22vw, 130px);
+            height: auto; background: transparent; border: none; padding: 0; outline: none;
+            display: none; cursor: pointer; transition: transform 0.1s; z-index: 100;
+        }
+        #btnBrawlers:active { transform: scale(0.9); }
+
+        /* --- МЕНЮ БОЙЦОВ --- */
+        #brawlersMenu {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-image: url('https://i.ibb.co/FqhpbZ7S/1617282156-4-p-foni-bravl-stars-5.jpg');
+            background-size: cover; background-position: center; z-index: 150;
+            display: none; flex-wrap: wrap; justify-content: flex-start; align-content: flex-start; 
+            overflow-y: auto; -webkit-overflow-scrolling: touch; 
+            padding-top: 80px; padding-bottom: 50px; padding-left: 10px; padding-right: 10px;
+        }
+
+        .brawler-card {
+            display: flex; flex-direction: column; align-items: center;
+            background: rgba(0,0,0,0.6); border: 2px solid #555; border-radius: 10px;
+            width: calc(50% - 14px);
+            margin: 7px; padding: 12px 5px; flex-shrink: 0; 
+        }
+        .brawler-img { 
+            width: 100%; height: auto; max-height: 90px; object-fit: contain; margin-bottom: 5px;
+        }
+        .select-btn {
+            width: 100%; font-size: clamp(11px,3.5vw,14px); padding: 8px 0; 
+            background: #00d315; color: white; border: none; 
+            border-radius: 5px; font-weight: bold; cursor: pointer; box-shadow: 0 3px 0 #008f0e;
+        }
+        .select-btn:active { transform: translateY(2px); box-shadow: 0 0 0; }
+        .locked-btn { background: #555 !important; color: #aaa !important; box-shadow: none !important; cursor: not-allowed; }
+        .selected-btn { background: #f3ae10 !important; box-shadow: none !important; cursor: default; }
+    
+        #btnLeaderboard {
+            position: fixed; 
+            top: 5vh; right: 4vw;
+            width: clamp(90px, 28vw, 160px);
+            cursor: pointer; z-index: 100; display: none; transition: transform 0.1s;
+        }
+        #btnLeaderboard:active { transform: scale(0.9); }
+
+        #leaderboardMenu {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-image: url('https://i.ibb.co/FqhpbZ7S/1617282156-4-p-foni-bravl-stars-5.jpg');
+            background-size: cover; background-position: center; z-index: 150; 
+            display: none; flex-direction: column; align-items: center;
+            padding-top: 20px;
+        }
+        .lb-header {
+            width: 90%; max-width: 600px; display: flex; justify-content: space-between; align-items: center;
+            color: white; text-shadow: 2px 2px 0 #000;
+        }
+        .lb-header h2 { font-size: clamp(18px,5vw,28px); margin: 0; }
+        .close-lb-btn {
+            background: red; color: white; border: 2px solid white; 
+            padding: clamp(8px,2vw,10px) clamp(14px,4vw,20px); border-radius: 8px; font-weight: bold; cursor: pointer;
+            font-size: clamp(14px,4vw,16px);
+        }
+        #leaderboardList {
+            width: 90%; max-width: 600px; height: 80%; overflow-y: auto; margin-top: 10px; 
+            background: rgba(0,0,0,0.6); padding: 15px; border-radius: 15px;
+        }
+        .lb-row {
+            display: flex; align-items: center; justify-content: space-between;
+            background: #2b2d42; color: white; padding: clamp(8px,2vw,12px); margin-bottom: 10px; 
+            border-radius: 8px; font-weight: bold; font-size: clamp(14px,4vw,18px); border: 3px solid #14151f;
+        }
+        .lb-row.is-me { background: #4caf50; border-color: #b2ff59; }
+        .lb-rank { width: 40px; text-align: center; font-size: clamp(16px,4vw,22px); }
+        .lb-rank-1 { color: #ffd700; text-shadow: 1px 1px 0 #000;} 
+        .lb-rank-2 { color: #c0c0c0; text-shadow: 1px 1px 0 #000;} 
+        .lb-rank-3 { color: #cd7f32; text-shadow: 1px 1px 0 #000;} 
+        .lb-name { flex-grow: 1; margin-left: 10px; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 45vw; }
+        .lb-trophies { color: #ffeb3b; text-shadow: 1px 1px 0 #000; white-space: nowrap; }
+
+        /* --- ИГРОВЫЕ КАРТИНКИ --- */
+        img.game-obj { position: absolute; display: none; z-index: 10; }
+
+        /* Интро картинка снизу по центру */
+        #imgFirst { 
+            bottom: 0; left: 50%; transform: translateX(-50%); 
+            width: clamp(200px, 55vw, 300px); 
+        }
+
+        /* Игрок - в лобби по центру */
+        #imgFinalCenter { 
+            transition: none;
+        }
+
+        /* Кнопка битвы - правый нижний угол */
+        #imgFinalRight { 
+            bottom: 4vh; right: 4vw;
+            width: clamp(100px, 35vw, 200px); 
+            cursor: pointer; 
+        }
+
+        /* Картинка топ-лева */
+        #imgFinalLeftTop { 
+            top: 3vmin; left: 3vmin; 
+            width: clamp(120px, 28vmin, 220px); 
+        }
+
+        /* Машина - препятствие */
+        #carObstacle { 
+            width: clamp(100px, 35vw, 180px); 
+            z-index: 25; 
+            position: absolute;
+        }
+
+        /* === ПРЫЖОК ЧЕРЕЗ TRANSFORM (не top!) === */
+        #imgFinalCenter.jump-anim {
+            animation: jumpAnim 0.7s ease-out;
+        }
+        @keyframes jumpAnim {
+            0%   { transform: translateY(0); }
+            40%  { transform: translateY(-45vh); }
+            100% { transform: translateY(0); }
+        }
+
+        /* Оверлей WIN/LOSE */
+        #resultOverlay {
+            display: none;
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.7); z-index: 200;
+            flex-direction: column; justify-content: center; align-items: center;
+        }
+        #resultOverlay .result-text {
+            font-size: clamp(36px, 12vw, 80px);
+            font-weight: bold; color: white; text-shadow: 3px 3px 0 #000;
+            margin-bottom: 20px;
+        }
+        #resultOverlay .result-sub {
+            font-size: clamp(18px, 5vw, 32px);
+            color: #ffeb3b; text-shadow: 2px 2px 0 #000;
+            margin-bottom: 30px;
+        }
+        #resultOverlay button {
+            padding: clamp(12px,3vw,18px) clamp(30px,8vw,60px);
+            font-size: clamp(18px,5vw,24px);
+            background: #f3ae10; color: white; border: none; border-radius: 14px; font-weight: bold;
+            box-shadow: 0 5px 0 #a87500;
+        }
+        #resultOverlay button:active { transform: translateY(3px); box-shadow: 0 2px 0 #a87500; }
+
+        /* Кнопка ПРЫЖОК — большая область для тапа */
+        #jumpZone {
+            display: none;
+            position: fixed;
+            bottom: 0; left: 0; width: 100%; height: 60%;
+            z-index: 50;
+            background: transparent;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="nickScreen">
+        <input type="text" id="nickInput" placeholder="Введите никнейм" maxlength="14">
+        <div id="errorMsg"></div>
+        <button onclick="confirmNick()">ИГРАТЬ</button>
+    </div>
+
+    <img src="https://i.ibb.co/j98pYmr8/file-00000000c95871f594d144d8f29d895e-removebg-preview.png" 
+         id="btnLeaderboard" onclick="openLeaderboard()">
+
+    <div id="leaderboardMenu">
+        <div class="lb-header">
+            <h2>ТОП ИГРОКОВ</h2>
+            <button onclick="closeLeaderboard()" class="close-lb-btn">НАЗАД</button>
+        </div>
+        <div id="leaderboardList"></div>
+    </div>
+
+    <div id="brawlersMenu">
+        <button onclick="closeBrawlers()" style="position: fixed; top: 15px; right: 15px; background: red; color: white; border: 2px solid white; padding: 10px 20px; font-weight: bold; border-radius: 8px; z-index: 160; font-size:16px;">НАЗАД</button>
+        
+        <div class="brawler-card"><img src="https://i.ibb.co/4Zk74dJH/IMG-20260210-184931-417-removebg-preview.png" class="brawler-img"><button class="select-btn" id="btn_shelly" onclick="selectBrawler('shelly')">ВЫБРАТЬ</button></div>
+        <div class="brawler-card"><img src="https://i.ibb.co/671M5fGT/Screenshot-20260211-133445-Google-removebg-preview.png" class="brawler-img"><button class="select-btn locked-btn" id="btn_nita" onclick="selectBrawler('nita')">20 🏆</button></div>
+        <div class="brawler-card"><img src="https://i.ibb.co/XxpMNYyV/Screenshot-20260212-104518-Google-removebg-preview.png" class="brawler-img"><button class="select-btn locked-btn" id="btn_colt" onclick="selectBrawler('colt')">60 🏆</button></div>
+        <div class="brawler-card"><img src="https://i.ibb.co/C5cFfh99/Screenshot-20260212-104901-Google-removebg-preview.png" class="brawler-img"><button class="select-btn locked-btn" id="btn_bull" onclick="selectBrawler('bull')">100 🏆</button></div>
+        <div class="brawler-card"><img src="https://i.ibb.co/spW6RBpP/Screenshot-20260212-105209-Google-removebg-preview.png" class="brawler-img"><button class="select-btn locked-btn" id="btn_brock" onclick="selectBrawler('brock')">150 🏆</button></div>
+        <div class="brawler-card"><img src="https://i.ibb.co/QFdF9Kc7/Screenshot-20260212-105549-Google-removebg-preview.png" class="brawler-img"><button class="select-btn locked-btn" id="btn_elprimo" onclick="selectBrawler('elprimo')">240 🏆</button></div>
+        <div class="brawler-card"><img src="https://i.ibb.co/Cprv8zLd/Screenshot-20260212-105935-Google-removebg-preview.png" class="brawler-img"><button class="select-btn locked-btn" id="btn_barley" onclick="selectBrawler('barley')">301 🏆</button></div>
+        <div class="brawler-card"><img src="https://i.ibb.co/TDQkMs1Z/Screenshot-20260212-110354-Google-removebg-preview.png" class="brawler-img"><button class="select-btn locked-btn" id="btn_poco" onclick="selectBrawler('poco')">400 🏆</button></div>
+        <div class="brawler-card"><img src="https://i.ibb.co/WWsgbyP6/Screenshot-20260212-211755-Google-removebg-preview.png" class="brawler-img"><button class="select-btn locked-btn" id="btn_jessie" onclick="selectBrawler('jessie')">600 🏆</button></div>
+        <div class="brawler-card"><img src="https://i.ibb.co/SwTQsK3R/Screenshot-20260212-110659-Google-removebg-preview.png" class="brawler-img"><button class="select-btn locked-btn" id="btn_rosa" onclick="selectBrawler('rosa')">800 🏆</button></div>
+        <div class="brawler-card"><img src="https://i.ibb.co/jZv9j0dZ/Screenshot-20260212-212407-Google-removebg-preview.png" class="brawler-img"><button class="select-btn locked-btn" id="btn_dynamike" onclick="selectBrawler('dynamike')">900 🏆</button></div>
+        <div class="brawler-card"><img src="https://i.ibb.co/bjB9mzr4/Screenshot-20260212-231827-Google-removebg-preview.png" class="brawler-img"><button class="select-btn locked-btn" id="btn_rico" onclick="selectBrawler('rico')">1000 🏆</button></div>
+        <div class="brawler-card"><img src="https://i.ibb.co/gbDXB0TJ/Screenshot-20260212-232355-Google-removebg-preview.png" class="brawler-img"><button class="select-btn locked-btn" id="btn_darryl" onclick="selectBrawler('darryl')">1100 🏆</button></div>
+        <div class="brawler-card"><img src="https://i.ibb.co/kRqbGdy/Screenshot-20260212-232748-Google-removebg-preview.png" class="brawler-img"><button class="select-btn locked-btn" id="btn_bo" onclick="selectBrawler('bo')">1300 🏆</button></div>
+        <div class="brawler-card"><img src="https://i.ibb.co/yBs7Bn0C/Screenshot-20260212-233233-Google-removebg-preview.png" class="brawler-img"><button class="select-btn locked-btn" id="btn_bit8" onclick="selectBrawler('bit8')">1500 🏆</button></div>
+        <div class="brawler-card"><img src="https://i.ibb.co/zWgwwdB3/Screenshot-20260212-233600-Google-removebg-preview.png" class="brawler-img"><button class="select-btn locked-btn" id="btn_emz" onclick="selectBrawler('emz')">2000 🏆</button></div>
+    </div>
+    
+    <div id="gameTimer">24</div>
+    <div id="nickDisplay"></div>
+    <div id="rankDisplay">Кубки: 0</div>
+    <img src="https://i.ibb.co/rnGgsgm/file-000000008e4c722fa7d063025cd99f0b-removebg-preview.png" id="btnBrawlers" onclick="openBrawlers()">
+
+    <img id="imgFirst" class="game-obj" src="https://i.ibb.co/k2Dxk1Wp/Screenshot-20260102-131004-Gallery-removebg-preview.png">
+    <img id="imgFinalCenter" class="game-obj" src="https://i.ibb.co/5xtQdNYS/IMG-20260210-184931-417.jpg">
+    <img id="imgFinalRight" class="game-obj" src="https://i.ibb.co/5XmK0VVS/IMG-20260210-184931-138-removebg-preview.png" onclick="startBattle()">
+    <img id="imgFinalLeftTop" class="game-obj" src="https://i.ibb.co/MxKHc0PB/file-0000000066a87208bfa1fda2f26210a5-removebg-preview.png">
+    <img id="carObstacle" class="game-obj" src="https://i.ibb.co/5xgDCjGZ/file-00000000e260722fa2708659fbd8cc70-removebg-preview.png">
+
+    <!-- Невидимая зона прыжка на весь нижний экран -->
+    <div id="jumpZone"></div>
+
+    <!-- Оверлей победы/поражения -->
+    <div id="resultOverlay">
+        <div class="result-text" id="resultText">ПОБЕДА!</div>
+        <div class="result-sub" id="resultSub">+8 🏆</div>
+        <button onclick="closeResult()">В ЛОББИ</button>
+    </div>
+
+    <script>
+    const dreamloPrivateKey = "aw2A4AlX20aCbzgxHLPTUwm6SChoQW2EG2sxuZ8XPbVg"; 
+    const dreamloPublicKey = "698f94508f40bb1a1473ec4e";
+
+    const badWords = ["лох","убью","сдохни","убей","немощь","бездарь","идиот","сучка","хохол","хахол","гитлер","зеленский","путин","чмо","блять","пизда","пиздец","хуй","ебать","еблан","блядь","пидор","мудак","долбоёб","хуесос","уёбок","сука","тварь","мудозвон","шлюха","мразь","урод","дебил","кретин","идиотка","admin","админ"];
+
+    let trophies = parseInt(localStorage.getItem('userTrophies')) || 0;
+    let maxTrophies = parseInt(localStorage.getItem('userMaxTrophies')) || trophies;
+    if (trophies > maxTrophies) { maxTrophies = trophies; localStorage.setItem('userMaxTrophies', maxTrophies); }
+
+    let selectedChar = localStorage.getItem('selectedChar') || 'shelly'; 
+    let gameActive = false;
+    let isJumping = false;
+    let timeLeft = 24;
+    let gameInterval, carAnimId;
+    let carX = 0; // позиция машины от правого края (отрицательная = за экраном справа)
+
+    const bgIntro = "url('https://i.ibb.co/gb41rPvm/file-0000000057a07208aa34e51ba9bd704c.png')";
+    const bgLobby = "url('https://i.ibb.co/rKK6jW7j/IMG-20260210-184009-817.jpg')";
+    const bgGame  = "url('https://i.ibb.co/tTYXcRdB/brawl-stars-pustynia-10.webp')";
+
+    const el = {
+        timer:      document.getElementById('gameTimer'),
+        first:      document.getElementById('imgFirst'),
+        player:     document.getElementById('imgFinalCenter'),
+        right:      document.getElementById('imgFinalRight'),
+        leftTop:    document.getElementById('imgFinalLeftTop'),
+        car:        document.getElementById('carObstacle'),
+        nick:       document.getElementById('nickDisplay'),
+        rank:       document.getElementById('rankDisplay'),
+        input:      document.getElementById('nickInput'),
+        nickScreen: document.getElementById('nickScreen'),
+        btnBrawlers:document.getElementById('btnBrawlers'),
+        menuBrawlers:document.getElementById('brawlersMenu'),
+        jumpZone:   document.getElementById('jumpZone'),
+        resultOverlay: document.getElementById('resultOverlay'),
+        resultText: document.getElementById('resultText'),
+        resultSub:  document.getElementById('resultSub'),
+    };
+
+    const brawlersData = {
+        shelly:  { req: 0,    img: "https://i.ibb.co/4Zk74dJH/IMG-20260210-184931-417-removebg-preview.png" },
+        nita:    { req: 20,   img: "https://i.ibb.co/671M5fGT/Screenshot-20260211-133445-Google-removebg-preview.png" },
+        colt:    { req: 60,   img: "https://i.ibb.co/XxpMNYyV/Screenshot-20260212-104518-Google-removebg-preview.png" },
+        bull:    { req: 100,  img: "https://i.ibb.co/C5cFfh99/Screenshot-20260212-104901-Google-removebg-preview.png" },
+        brock:   { req: 150,  img: "https://i.ibb.co/spW6RBpP/Screenshot-20260212-105209-Google-removebg-preview.png" },
+        elprimo: { req: 240,  img: "https://i.ibb.co/QFdF9Kc7/Screenshot-20260212-105549-Google-removebg-preview.png" },
+        barley:  { req: 301,  img: "https://i.ibb.co/Cprv8zLd/Screenshot-20260212-105935-Google-removebg-preview.png" },
+        poco:    { req: 400,  img: "https://i.ibb.co/TDQkMs1Z/Screenshot-20260212-110354-Google-removebg-preview.png" },
+        jessie:  { req: 600,  img: "https://i.ibb.co/WWsgbyP6/Screenshot-20260212-211755-Google-removebg-preview.png" },
+        rosa:    { req: 800,  img: "https://i.ibb.co/SwTQsK3R/Screenshot-20260212-110659-Google-removebg-preview.png" },
+        dynamike:{ req: 900,  img: "https://i.ibb.co/jZv9j0dZ/Screenshot-20260212-212407-Google-removebg-preview.png" },
+        rico:    { req: 1000, img: "https://i.ibb.co/bjB9mzr4/Screenshot-20260212-231827-Google-removebg-preview.png" },
+        darryl:  { req: 1100, img: "https://i.ibb.co/gbDXB0TJ/Screenshot-20260212-232355-Google-removebg-preview.png" },
+        bo:      { req: 1300, img: "https://i.ibb.co/kRqbGdy/Screenshot-20260212-232748-Google-removebg-preview.png" },
+        bit8:    { req: 1500, img: "https://i.ibb.co/yBs7Bn0C/Screenshot-20260212-233233-Google-removebg-preview.png" },
+        emz:     { req: 2000, img: "https://i.ibb.co/zWgwwdB3/Screenshot-20260212-233600-Google-removebg-preview.png" }
+    };
+
+    // ===== ПРЫЖОК =====
+    // Единый обработчик для touch И click
+    function setupJumpListeners() {
+        // Тап по зоне прыжка (весь нижний экран во время игры)
+        el.jumpZone.addEventListener('touchstart', function(e) {
+            e.preventDefault();
+            handleJump();
+        }, { passive: false });
+        el.jumpZone.addEventListener('click', handleJump);
+        
+        // Запасной вариант — тап по телу
+        document.addEventListener('touchstart', function(e) {
+            if (!gameActive) return;
+            const tag = e.target.tagName;
+            if (tag === 'BUTTON' || tag === 'IMG' && e.target.id !== 'imgFinalCenter') return;
+            handleJump();
+        }, { passive: true });
+    }
+
+    function handleJump() {
+        if (!gameActive || isJumping) return;
+        isJumping = true;
+        el.player.classList.add('jump-anim');
+        setTimeout(() => {
+            el.player.classList.remove('jump-anim');
+            isJumping = false;
+        }, 700); 
+    }
+
+    // ===== ЛИДЕРБОРД =====
+let lastSaveTime = 0;
+
+function saveOnlineTrophies(name, count) {
+    if (!name || name === "ИГРОК") return;
+    
+    // Простейшая защита от спама: разрешаем сохранять не чаще 1 раза в 3 секунды
+    const now = Date.now();
+    if (now - lastSaveTime < 3000) return; 
+    lastSaveTime = now;
+
+    // Сначала УДАЛЯЕМ старый рекорд игрока
+    const deleteUrl = `http://dreamlo.com/lb/${dreamloPrivateKey}/delete/${encodeURIComponent(name)}`;
+    // Затем ДОБАВЛЯЕМ текущий (даже если он меньше старого)
+    const addUrl = `http://dreamlo.com/lb/${dreamloPrivateKey}/add/${encodeURIComponent(name)}/${count}`;
+    
+    console.log("Обновление кубков...");
+    
+    // Выполняем запросы по цепочке
+    fetch(deleteUrl)
+        .then(() => fetch(addUrl))
+        .then(() => console.log("Успешно сохранено: " + count))
+        .catch(err => {
+            console.error("Ошибка сохранения данных в Dreamlo.", err);
+        });
+}
+
+
+
+
+    function openLeaderboard() {
+    const menu = document.getElementById('leaderboardMenu');
+    const list = document.getElementById('leaderboardList');
+    menu.style.display = 'flex'; 
+    list.innerHTML = "<h3 style='color:white; text-align:center;'>Загрузка...</h3>";
+
+    // Здесь тоже используем http, чтобы соответствовать протоколу таблицы
+    const url = `http://dreamlo.com/lb/${dreamloPublicKey}/json?t=${new Date().getTime()}`;
+
+    fetch(url)
+        .then(response => response.json())
+        .then(data => {
+            list.innerHTML = ""; 
+            let players = [];
+            if (data?.dreamlo?.leaderboard?.entry) {
+                players = data.dreamlo.leaderboard.entry;
+                if (!Array.isArray(players)) players = [players]; 
+            }
+            if (players.length === 0) {
+                list.innerHTML = "<h3 style='color:white; text-align:center;'>Список пуст!</h3>";
+                return;
+            }
+            players.slice(0, 10).forEach((p, index) => {
+                const rank = index + 1; 
+                let rankClass = rank === 1 ? "lb-rank-1" : rank === 2 ? "lb-rank-2" : rank === 3 ? "lb-rank-3" : "";
+                const isMe = p.name === localStorage.getItem('userNickname');
+                const safeName = p.name.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+                list.innerHTML += `
+                    <div class="lb-row ${isMe ? 'is-me' : ''}">
+                        <div class="lb-rank ${rankClass}">#${rank}</div>
+                        <div class="lb-name">${safeName}</div>
+                        <div class="lb-trophies">${p.score} 🏆</div>
+                    </div>`;
+            });
+        })
+        .catch(() => { 
+            list.innerHTML = "<h3 style='color:red; text-align:center;'>Ошибка сети.<br><small>Браузер заблокировал незащищенное соединение.</small></h3>"; 
+        });
+}
+
+    function closeLeaderboard() { document.getElementById('leaderboardMenu').style.display = 'none'; }
+
+    // ===== МЕНЮ БОЙЦОВ =====
+    function openBrawlers() {
+        el.menuBrawlers.style.display = 'flex';
+        maxTrophies = parseInt(localStorage.getItem('userMaxTrophies')) || 0;
+        for (let id in brawlersData) {
+            const btn = document.getElementById('btn_' + id);
+            if (!btn) continue;
+            const req = brawlersData[id].req;
+            if (maxTrophies >= req || id === 'shelly') {
+                btn.classList.remove('locked-btn'); btn.disabled = false; btn.innerText = "ВЫБРАТЬ";
+            } else {
+                btn.classList.add('locked-btn'); btn.disabled = true; btn.innerText = req + " 🏆";
+            }
+        }
+        updateButtonsState();
+    }
+    function closeBrawlers() { el.menuBrawlers.style.display = 'none'; }
+    function selectBrawler(name) { selectedChar = name; localStorage.setItem('selectedChar', name); applySkin(); updateButtonsState(); }
+    function applySkin() { el.player.src = brawlersData[selectedChar]?.img || brawlersData.shelly.img; }
+    function updateButtonsState() {
+        for (let id in brawlersData) {
+            const btn = document.getElementById('btn_' + id);
+            if (btn && !btn.disabled) { btn.classList.remove('selected-btn'); btn.innerText = "ВЫБРАТЬ"; }
+            if (btn && selectedChar === id) { btn.classList.add('selected-btn'); btn.innerText = "ВЫБРАНО"; }
+        }
+    }
+
+    function updateRank() {
+        el.rank.innerText = "Кубки: " + trophies;
+        localStorage.setItem('userTrophies', trophies);
+        if (trophies > maxTrophies) {
+            maxTrophies = trophies;
+            localStorage.setItem('userMaxTrophies', maxTrophies);
+        }
+    }
+
+    // ===== АНИМАЦИЯ ВСТУПЛЕНИЯ =====
+    function startFullAnimation() {
+        el.nick.innerText = localStorage.getItem('userNickname');
+        el.nickScreen.style.display = 'none';
+        document.body.style.backgroundImage = bgIntro;
+        setTimeout(() => {
+            el.first.style.display = 'block';
+            setTimeout(showMainScene, 3000);
+        }, 1000); 
+    }
+
+    // ===== ЛОББИ =====
+    function showMainScene() {
+        gameActive = false;
+        clearInterval(gameInterval);
+        cancelAnimationFrame(carAnimId);
+        
+        document.body.style.backgroundImage = bgLobby;
+        el.timer.style.display = 'none';
+        el.car.style.display = 'none';
+        el.first.style.display = 'none';
+        el.jumpZone.style.display = 'none';
+
+        // Позиция игрока в лобби — по центру экрана
+        const pw = Math.min(window.innerWidth * 0.55, 300);
+        el.player.style.display = 'block';
+        el.player.style.width = pw + 'px';
+        el.player.style.left = '50%';
+        el.player.style.top = '50%';
+        el.player.style.transform = 'translate(-50%, -50%)';
+        el.player.style.bottom = 'auto';
+
+        el.right.style.display = 'block';
+        el.leftTop.style.display = 'block';
+        el.nick.style.display = 'block';
+        el.rank.style.display = 'block';
+        el.btnBrawlers.style.display = 'block';
+        document.getElementById('btnLeaderboard').style.display = 'block';
+    }
+
+    // ===== ИГРА =====
+    function startBattle() {
+        gameActive = true; timeLeft = 24;
+        el.timer.innerText = timeLeft; el.timer.style.display = 'block';
+        document.body.style.backgroundImage = bgGame;
+        
+        el.right.style.display = 'none';
+        el.leftTop.style.display = 'none';
+        el.nick.style.display = 'none';
+        el.rank.style.display = 'none';
+        el.btnBrawlers.style.display = 'none';
+        document.getElementById('btnLeaderboard').style.display = 'none';
+
+        // Игрок — левый нижний угол, чуть выше дна
+        const pw = Math.min(window.innerWidth * 0.28, 140);
+        el.player.style.width = pw + 'px';
+        el.player.style.left = '5vw';
+        el.player.style.top = 'auto';
+        el.player.style.bottom = '8vh';
+        el.player.style.transform = 'translateY(0)'; // Сброс центрирования лобби
+
+        el.car.style.display = 'block';
+        el.jumpZone.style.display = 'block';
+
+        carX = -(window.innerWidth * 0.4 + 50); // Стартует за правым краем
+        runCar();
+
+        gameInterval = setInterval(() => {
+            timeLeft--;
+            el.timer.innerText = timeLeft;
+            if (timeLeft <= 0) gameOver(true);
+        }, 1000);
+    }
+
+    function runCar() {
+        // Адаптивная скорость: 35% ширины экрана в секунду, ~60fps
+        const speed = (window.innerWidth * 0.35) / 60;
+        const carW = el.car.offsetWidth || window.innerWidth * 0.35;
+
+        function frame() {
+            if (!gameActive) return;
+            carX += speed;
+            // Позиция машины: от левого края = (ширина экрана - carX)
+            const leftPos = window.innerWidth - carX;
+            el.car.style.left = leftPos + 'px';
+            el.car.style.bottom = '8vh';
+            el.car.style.right = 'auto';
+
+            // Сброс за правый край
+            if (leftPos > window.innerWidth + carW) {
+                carX = -(carW + 50);
+            }
+
+            checkCollision();
+            carAnimId = requestAnimationFrame(frame);
+        }
+        carAnimId = requestAnimationFrame(frame);
+    }
+
+    function checkCollision() {
+        if (!gameActive || isJumping) return;
+        const p = el.player.getBoundingClientRect();
+        const c = el.car.getBoundingClientRect();
+        const margin = 15;
+        if (
+            p.right  - margin > c.left  + margin &&
+            p.left   + margin < c.right - margin &&
+            p.bottom - margin > c.top   + margin
+        ) {
+            gameOver(false);
+        }
+    }
+
+    function gameOver(isWin) {
+        gameActive = false;
+        clearInterval(gameInterval);
+        cancelAnimationFrame(carAnimId);
+        el.jumpZone.style.display = 'none';
+
+        if (isWin) {
+            trophies += 8;
+            el.resultText.innerText = "ПОБЕДА! 🏆";
+            el.resultSub.innerText = "+8 кубков";
+        } else {
+            const lost = Math.min(trophies, 14);
+            trophies = Math.max(0, trophies - 14);
+            el.resultText.innerText = "ПОРАЖЕНИЕ 💀";
+            el.resultSub.innerText = `-${lost} кубков`;
+        }
+        updateRank();
+        saveOnlineTrophies(localStorage.getItem('userNickname'), trophies);
+        el.resultOverlay.style.display = 'flex';
+    }
+
+    function closeResult() {
+        el.resultOverlay.style.display = 'none';
+        showMainScene();
+    }
+
+    // ===== НИК =====
+    function confirmNick() {
+        const val = el.input.value.trim().toLowerCase();
+        const errorDiv = document.getElementById('errorMsg');
+        el.input.classList.remove('input-error');
+        errorDiv.style.display = 'none';
+
+        if (!val || val.length < 2 || val.length > 14) {
+            errorDiv.innerText = "Ник должен быть от 2 до 14 символов!";
+            errorDiv.style.display = 'block';
+            el.input.classList.add('input-error');
+            return;
+        }
+        if (badWords.some(w => val.includes(w.toLowerCase()))) {
+            errorDiv.innerText = "Недопустимый никнейм! Выбери другой.";
+            errorDiv.style.display = 'block';
+            el.input.classList.add('input-error');
+            el.input.value = "";
+            return;
+        }
+        localStorage.setItem('userNickname', el.input.value.trim()); 
+        saveOnlineTrophies(el.input.value.trim(), trophies);
+        startFullAnimation();
+    }
+
+    // Enter для подтверждения ника
+    document.getElementById('nickInput').addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') confirmNick();
+    });
+
+    function init() {
+        updateRank();
+        applySkin(); 
+        setupJumpListeners();
+        const sn = localStorage.getItem('userNickname');
+        if (sn) startFullAnimation(); 
+        else el.nickScreen.style.display = 'flex';
+    }
+
+    window.onload = init;
+    </script>
+</body>
+</html>
